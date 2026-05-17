@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No State or Too Much State?</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #f5f0e8;
+    --surface: #fdfaf4;
+    --border: #d8d0c0;
+    --text: #1a1710;
+    --muted: #8a8070;
+    --ink: #2a2418;
+    --anarch:  #c0392b;
+    --libert:  #c0651a;
+    --claslib: #a08020;
+    --socdem:  #2a7a3a;
+    --prog:    #1a5a9a;
+    --auth:    #6a2a9a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 52px 28px 80px;
+  }
+
+  /* ── INTRO SCREEN ── */
+  #introScreen {
+    text-align: center;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  #introScreen h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 6vw, 3.6rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+
+  .rule { width: 44px; height: 1px; background: var(--border); margin: 18px auto; }
+
+  .intro-desc {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 460px;
+    margin: 0 auto 32px;
+  }
+
+  .endings-note {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    margin-bottom: 36px;
+  }
+
+  .spectrum-preview {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .sp-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    padding: 4px 11px;
+    border-radius: 20px;
+    border: 1px solid;
+    opacity: 0.8;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { margin-bottom: 32px; animation: fadeUp 0.5s ease both; }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .progress-track { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--ink);
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  /* ── QUESTION CARD ── */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 30px 30px 26px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.4s ease both;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.05);
+  }
+
+  .q-section {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .q-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .q-subtitle {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 22px;
+    font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 7px; }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 12px 15px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    background: transparent;
+    text-align: left;
+    width: 100%;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    color: var(--text);
+  }
+
+  .option:hover { border-color: var(--ink); background: rgba(26,23,16,0.03); transform: translateX(3px); }
+  .option.selected { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+
+  .option-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.63rem;
+    font-weight: 500;
+    width: 16px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    opacity: 0.45;
+  }
+
+  .option.selected .option-key { opacity: 0.6; }
+  .option-text { font-size: 0.84rem; line-height: 1.45; flex: 1; }
+
+  /* ── NAV ── */
+  .nav { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 11px 22px;
+    border-radius: 3px;
+    border: 1px solid var(--ink);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-primary:hover:not(:disabled) { opacity: 0.82; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.28; cursor: not-allowed; transform: none; }
+  .btn-ghost { background: transparent; color: var(--ink); }
+  .btn-ghost:hover { background: rgba(26,23,16,0.06); }
+
+  /* ── RESULT ── */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 44px 38px;
+    text-align: center;
+    animation: fadeUp 0.6s ease both;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.05);
+  }
+
+  .result-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+
+  .result-congrats {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .result-emoji { font-size: 2.6rem; margin-bottom: 12px; display: block; }
+
+  .result-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+
+  .result-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-bottom: 22px;
+    text-transform: uppercase;
+  }
+
+  .result-rule { width: 40px; height: 1px; margin: 0 auto 22px; }
+
+  .result-quote {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    color: var(--muted);
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  .result-desc {
+    font-size: 0.85rem;
+    line-height: 1.75;
+    color: var(--text);
+    max-width: 480px;
+    margin: 0 auto 26px;
+  }
+
+  .result-thinkers {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid currentColor;
+    margin-bottom: 30px;
+    opacity: 0.65;
+    text-transform: uppercase;
+  }
+
+  /* spectrum */
+  .spectrum { margin: 26px 0 34px; }
+
+  .spectrum-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .spectrum-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right,
+      var(--anarch) 0%,
+      var(--libert) 20%,
+      var(--claslib) 40%,
+      var(--socdem) 60%,
+      var(--prog) 80%,
+      var(--auth) 100%
+    );
+    position: relative;
+    margin-bottom: 10px;
+  }
+
+  .spectrum-marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px; height: 14px;
+    background: var(--ink);
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  .spectrum-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.48rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .restart-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.63rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 9px 20px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .restart-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- INTRO -->
+  <div id="introScreen">
+    <div class="eyebrow">Political Philosophy</div>
+    <h1>No State or Too Much State?</h1>
+    <div class="rule"></div>
+    <p class="intro-desc">Now we will learn about the political systems regarding state involvement. And find out how much state involvement you actually want.</p>
+    <div class="endings-note">✦ There are multiple endings ✦</div>
+
+    <div class="spectrum-preview">
+      <span class="sp-pill" style="color:var(--anarch);border-color:var(--anarch)">🔴 Anarchist</span>
+      <span class="sp-pill" style="color:var(--libert);border-color:var(--libert)">🟠 Libertarian</span>
+      <span class="sp-pill" style="color:var(--claslib);border-color:var(--claslib)">🟡 Classical Liberal</span>
+      <span class="sp-pill" style="color:var(--socdem);border-color:var(--socdem)">🟢 Social Democrat</span>
+      <span class="sp-pill" style="color:var(--prog);border-color:var(--prog)">🔵 Progressive Statist</span>
+      <span class="sp-pill" style="color:var(--auth);border-color:var(--auth)">🟣 Auth. Collectivist</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="startQuiz()" style="font-size:0.72rem;padding:13px 32px;">Begin the Quiz →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizScreen" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span class="progress-label" id="progressLabel">Question 1 of 6</span>
+        <span class="progress-label" id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+    <div id="quizArea"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultScreen" class="hidden"></div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    section: "Section 1",
+    title: "Your Body, Your Rules???",
+    subtitle: "Does the state have any saying regarding my body?",
+    options: [
+      { key: "A", text: "Hell no, my body is mine.", points: 0 },
+      { key: "B", text: "The state has no business with my body.", points: 1 },
+      { key: "C", text: "Uncomfortable, only with good reason.", points: 2 },
+      { key: "D", text: "Yes. Our society carries the cost of bad choices.", points: 3 },
+      { key: "E", text: "We all belong to the collective society that includes our bodies.", points: 5 },
+    ]
+  },
+  {
+    section: "Section 2",
+    title: "Taxation",
+    subtitle: "Should we pay taxes?",
+    options: [
+      { key: "A", text: "0. Taxation is theft.", points: 0 },
+      { key: "B", text: "Small flat rate. Infrastructure & Emergency services only.", points: 1 },
+      { key: "C", text: "20% basic services.", points: 2 },
+      { key: "D", text: "40% Healthcare, Free education, welfare.", points: 3 },
+      { key: "E", text: "Whatever is needed. Societal Equality matters more than my income.", points: 5 },
+    ]
+  },
+  {
+    section: "Section 3",
+    title: "Poverty in Society",
+    subtitle: "Who should help impoverished individuals?",
+    options: [
+      { key: "A", text: "Family, friends, or charity.", points: 0 },
+      { key: "B", text: "Voluntary local community efforts.", points: 1 },
+      { key: "C", text: "Minimum support of the state, after they're on their own.", points: 2 },
+      { key: "D", text: "The state provides temporary but generous support.", points: 3 },
+      { key: "E", text: "The State provides permanently — it is their responsibility.", points: 5 },
+    ]
+  },
+  {
+    section: "Section 4",
+    title: "Healthcare",
+    subtitle: "Who should run healthcare and how?",
+    options: [
+      { key: "A", text: "Complete private.", points: 0 },
+      { key: "B", text: "Majority private, charity for the poorest.", points: 1 },
+      { key: "C", text: "50% private, 50% public.", points: 2 },
+      { key: "D", text: "Majority public funded, minority private.", points: 3 },
+      { key: "E", text: "Fully public — healthcare is a human right.", points: 4 },
+      { key: "F", text: "State controlled healthcare, standardised for all.", points: 5 },
+    ]
+  },
+  {
+    section: "Section 5",
+    title: "Law & Order",
+    subtitle: "How should the state respond to demonstrations?",
+    options: [
+      { key: "A", text: "Nothing — free assembly is our right.", points: 0 },
+      { key: "B", text: "Only intervene when property is damaged.", points: 1 },
+      { key: "C", text: "Maintain order, yet right to protest.", points: 2 },
+      { key: "D", text: "State should balance rights and public safety.", points: 3 },
+      { key: "E", text: "Disperse it — public order comes first.", points: 4 },
+      { key: "F", text: "Crackdown. Stability is the state's top priority.", points: 5 },
+    ]
+  },
+  {
+    section: "Section 6",
+    title: "What is the purpose of the state?",
+    subtitle: "The state exists to…",
+    options: [
+      { key: "A", text: "…not exist.", points: 0 },
+      { key: "B", text: "…protect me from others.", points: 1 },
+      { key: "C", text: "…guarantee basic freedoms and enforce contracts.", points: 2 },
+      { key: "D", text: "…ensure everyone has a fair shot in life.", points: 3 },
+      { key: "E", text: "…actively build a more equal and just society.", points: 4 },
+      { key: "F", text: "…organise society toward collective goals.", points: 5 },
+    ]
+  }
+];
+
+const outcomes = [
+  {
+    range: [0, 4],
+    emoji: "🔴",
+    name: "Anarchist",
+    color: "#c0392b",
+    spectrumPos: "4%",
+    congrats: "Congratulations, you are an Anarchist",
+    quote: null,
+    desc: "You believe no institution has the right to coerce you — not even a minimal one. Society, in your view, organises itself better through voluntary association, mutual aid, and free communities. You stand outside the traditional spectrum entirely.",
+    thinkers: "Kropotkin · Bakunin · Proudhon"
+  },
+  {
+    range: [5, 9],
+    emoji: "🟠",
+    name: "Libertarian",
+    color: "#c0651a",
+    spectrumPos: "20%",
+    congrats: "Congratulations, you are a Libertarian",
+    quote: null,
+    desc: "You want a state just big enough to stop people hurting each other — courts, police, and defence. Taxation beyond that is extortion. You trust markets and individuals over planners. Just like what Nozick argued.",
+    thinkers: "Nozick · Hayek · Friedman"
+  },
+  {
+    range: [10, 14],
+    emoji: "🟡",
+    name: "Classical Liberal",
+    color: "#a08020",
+    spectrumPos: "38%",
+    congrats: "You are a Classical Liberal",
+    quote: '"Free people, free markets, fair rules."',
+    desc: "You believe in a limited state that protects liberty and enforces contracts, but you accept some public goods and a modest safety net. You're pro-market but not completely.",
+    thinkers: "Adam Smith · Locke · early Mill"
+  },
+  {
+    range: [15, 19],
+    emoji: "🟢",
+    name: "Social Democrat",
+    color: "#2a7a3a",
+    spectrumPos: "58%",
+    congrats: "You are a Social Democrat",
+    quote: '"Freedom means nothing without a fair starting point."',
+    desc: "You want an active state that funds healthcare, education, and welfare. Not out of charity, but as a matter of rights. Markets are useful tools, but they need guardrails.",
+    thinkers: "Rawls · Keynes · postwar welfare tradition"
+  },
+  {
+    range: [20, 24],
+    emoji: "🔵",
+    name: "State of Progressivism",
+    color: "#1a5a9a",
+    spectrumPos: "76%",
+    congrats: "You have reached the State of Progressivism",
+    quote: '"The state must actively build a just society."',
+    desc: "You see structural inequality as something the state must aggressively dismantle. Strong regulation, redistribution, and public ownership are not just acceptable — they're necessary.",
+    thinkers: "G.A. Cohen · modern democratic socialists"
+  },
+  {
+    range: [25, 30],
+    emoji: "🟣",
+    name: "Authoritarian Collectivist",
+    color: "#6a2a9a",
+    spectrumPos: "96%",
+    congrats: "You are an Authoritarian Collectivist",
+    quote: '"Order and unity make everything else possible."',
+    desc: "You believe the collective — whether nation, community, or state — takes precedence over individual preference. Strong central authority ensures stability and shared purpose. This position appears on both the far left and the far right.",
+    thinkers: "Hobbes · collectivist traditions left & right"
+  }
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+
+function startQuiz() {
+  document.getElementById('introScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  renderQuestion();
+}
+
+function getOutcome(score) {
+  return outcomes.find(o => score >= o.range[0] && score <= o.range[1]);
+}
+
+function updateProgress() {
+  const pct = Math.round(((current) / questions.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = `Question ${current + 1} of ${questions.length}`;
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('quizArea').innerHTML = `
+    <div class="question-card">
+      <div class="q-section">${q.section}</div>
+      <div class="q-title">${q.title}</div>
+      <div class="q-subtitle">${q.subtitle}</div>
+      <div class="options">
+        ${q.options.map((o, i) => `
+          <button class="option ${answers[current] === i ? 'selected' : ''}"
+                  onclick="selectAnswer(${i})">
+            <span class="option-key">${o.key}</span>
+            <span class="option-text">${o.text}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+    <div class="nav">
+      ${current > 0 ? `<button class="btn btn-ghost" onclick="prevQuestion()">← Back</button>` : ''}
+      <button class="btn btn-primary" id="nextBtn"
+              onclick="${current < questions.length - 1 ? 'nextQuestion()' : 'showResult()'}"
+              ${answers[current] === null ? 'disabled' : ''}>
+        ${current < questions.length - 1 ? 'Next →' : 'See My Result'}
+      </button>
+    </div>
+  `;
+  updateProgress();
+}
+
+function selectAnswer(idx) {
+  answers[current] = idx;
+  document.querySelectorAll('.option').forEach((el, i) => {
+    el.classList.toggle('selected', i === idx);
+  });
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function nextQuestion() {
+  if (answers[current] === null) return;
+  current++;
+  renderQuestion();
+}
+
+function prevQuestion() {
+  current--;
+  renderQuestion();
+}
+
+function showResult() {
+  const score = answers.reduce((sum, ansIdx, qIdx) => {
+    if (ansIdx === null) return sum;
+    return sum + questions[qIdx].options[ansIdx].points;
+  }, 0);
+
+  const o = getOutcome(score);
+
+  document.getElementById('quizScreen').classList.add('hidden');
+
+  const rs = document.getElementById('resultScreen');
+  rs.classList.remove('hidden');
+  rs.innerHTML = `
+    <div class="result-card">
+      <div class="result-eyebrow">Your result · ${score} / 30</div>
+      <span class="result-emoji">${o.emoji}</span>
+      <div class="result-congrats">${o.congrats}</div>
+      <div class="result-name" style="color:${o.color}">${o.name}</div>
+      <div class="result-rule" style="background:${o.color}"></div>
+      ${o.quote ? `<div class="result-quote">${o.quote}</div>` : ''}
+      <div class="result-desc">${o.desc}</div>
+      <div class="result-thinkers" style="color:${o.color}">${o.thinkers}</div>
+
+      <div class="spectrum">
+        <div class="spectrum-title">Where you sit on the spectrum</div>
+        <div class="spectrum-track">
+          <div class="spectrum-marker" style="left:${o.spectrumPos}"></div>
+        </div>
+        <div class="spectrum-labels">
+          <span>Anarchist</span>
+          <span>Libertarian</span>
+          <span>Classical Liberal</span>
+          <span>Social Democrat</span>
+          <span>Progressive</span>
+          <span>Collectivist</span>
+        </div>
+      </div>
+
+      <button class="restart-btn" onclick="restartQuiz()">↩ Take it again</button>
+    </div>
+  `;
+}
+
+function restartQuiz() {
+  current = 0;
+  answers = new Array(questions.length).fill(null);
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  renderQuestion();
+}
+</script>
+</body>
+</html>
